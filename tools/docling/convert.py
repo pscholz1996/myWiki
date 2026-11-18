@@ -16,6 +16,10 @@ import sys
 
 
 def main() -> int:
+    # Windows consoles default to cp1252; the JSON goes to stdout and may contain
+    # Greek letters or symbols from the PDF, so write it as UTF-8 regardless of locale.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
     parser.add_argument("input", help="Path to the document (pdf, docx, pptx, html, ...)")
     args = parser.parse_args()
