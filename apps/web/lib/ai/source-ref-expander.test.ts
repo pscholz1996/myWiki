@@ -1,5 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { createSourceRefExpander } from "./source-ref-expander";
+import {
+  createSourceRefExpander,
+  dropStaleHandles,
+} from "./source-ref-expander";
 
 const resolve = (
   handle: string,
@@ -26,6 +29,23 @@ describe("createSourceRefExpander", () => {
       'root = Panel([\n  SourceCard("[Annex B, S. 30](/api/ai/sources/id-1/file#page=30)", "Finding.")\n])';
     expect(run([block])).toBe(expected);
     expect(run(block.match(/[\s\S]{1,5}/g) ?? [])).toBe(expected);
+  });
+
+  test("splits several sources bundled in one bracket", () => {
+    const two = createSourceRefExpander((handle, page) =>
+      handle === "Q1" || handle === "Q3"
+        ? `[${handle}-Name, S. ${page}](/api/ai/sources/id-${handle}/file#page=${page})`
+        : undefined,
+    );
+    expect(two.push("siehe [Q1, S. 4, Q3, S. 3].") + two.flush()).toBe(
+      "siehe [Q1-Name, S. 4](/api/ai/sources/id-Q1/file#page=4) [Q3-Name, S. 3](/api/ai/sources/id-Q3/file#page=3).",
+    );
+    // An unknown source in the bundle: the bracket stays as written.
+    expect(run(["[Q1, S. 4, Q9, S. 3]"])).toBe("[Q1, S. 4, Q9, S. 3]");
+    // Several pages of one source are still one reference.
+    expect(run(["[Q1, S. 13, 14]"])).toBe(
+      "[Annex B, S. 13, 14](/api/ai/sources/id-1/file#page=13)",
+    );
   });
 
   test("turns a short reference into the full link", () => {
@@ -78,9 +98,40 @@ describe("createSourceRefExpander", () => {
     expect(run(["siehe [Q1, S. 2]", "(/x)"])).toBe("siehe [Q1, S. 2](/x)");
   });
 
+  test("gives a link that carries the handle as its text the real label", () => {
+    const written = "siehe [Q1, S. 30](/api/ai/sources/id-1/file#page=30).";
+    const expected =
+      "siehe [Annex B, S. 30](/api/ai/sources/id-1/file#page=30).";
+    expect(run([written])).toBe(expected);
+    expect(run(written.match(/[\s\S]{1,6}/g) ?? [])).toBe(expected);
+    // A link to a different source is the model's business: left alone.
+    const other = "siehe [Q1, S. 30](/api/ai/sources/id-2/file#page=30).";
+    expect(run([other])).toBe(other);
+    // Cut off before the target closes: nothing is lost.
+    expect(run(["[Q1, S. 30](/api/ai/sources/id-1/fi"])).toBe(
+      "[Q1, S. 30](/api/ai/sources/id-1/fi",
+    );
+  });
+
   // A markdown link's text can be long; it must flow on, not stall.
   test("lets long bracketed text through", () => {
     const text = `[${"lang ".repeat(12)}`;
     expect(run([text, " weiter"])).toBe(`${text} weiter`);
+  });
+});
+
+describe("dropStaleHandles", () => {
+  test("removes leftover handles, single and bundled", () => {
+    expect(
+      dropStaleHandles(
+        "Erst die Analyse [Q1, S. 4], dann [Q1, S. 4, Q9, S. 3].",
+      ),
+    ).toBe("Erst die Analyse, dann.");
+  });
+
+  test("keeps links and ordinary brackets", () => {
+    const text =
+      "siehe [Annex B, S. 30](/api/ai/sources/id-1/file#page=30) und [Q1 2024](/x) sowie [1].";
+    expect(dropStaleHandles(text)).toBe(text);
   });
 });
