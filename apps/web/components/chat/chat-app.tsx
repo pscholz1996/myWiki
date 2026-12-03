@@ -45,6 +45,7 @@ import { DirectoryBrowserModal } from "@/components/project/directory-browser-mo
 import { RenameKbDialog } from "@/components/project/rename-kb-dialog";
 import type { KnownKb } from "@/lib/project/kb-registry";
 import { useAiStore } from "@/stores/ai-store";
+import { openSourceLink } from "@/stores/source-viewer-store";
 import type {
   AiConversationSummary,
   AiMessage,
@@ -61,6 +62,7 @@ import { fetchProjectTagline } from "@/lib/ai/ai-client";
 import { basename } from "@/lib/project/path-utils";
 import packageJson from "@/package.json";
 import { AiMarkdown } from "./markdown";
+import { SourceViewer } from "./source-viewer";
 import { SourcesDialog } from "./sources-dialog";
 
 // "vor 3 Std." style relative timestamps would need i18n — a compact
@@ -933,7 +935,7 @@ export function ChatApp({ current, currentName, recent }: ChatAppProps) {
           onSwitch={(id) => void switchConversation(id)}
           onDelete={(id, title) => void handleDeleteConversation(id, title)}
         />
-        <div className="relative flex min-h-0 flex-1 flex-col">
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col md:min-w-80">
           {hasMessages ? (
             <>
               <div ref={scrollerRef} className="min-h-0 flex-1 overflow-y-auto">
@@ -965,6 +967,12 @@ export function ChatApp({ current, currentName, recent }: ChatAppProps) {
                                 href={`/api/ai/sources/${citation.sourceId}/file#page=${citation.page}`}
                                 target="_blank"
                                 rel="noreferrer"
+                                onClick={(event) =>
+                                  openSourceLink(event, {
+                                    href: `/api/ai/sources/${citation.sourceId}/file#page=${citation.page}`,
+                                    quote: citation.quote,
+                                  })
+                                }
                                 title={`Verified quote: "${citation.quote}"`}
                                 className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                               >
@@ -1014,6 +1022,7 @@ export function ChatApp({ current, currentName, recent }: ChatAppProps) {
 
           <RepoLink />
         </div>
+        <SourceViewer />
       </div>
 
       <SourcesDialog open={sourcesOpen} onOpenChange={setSourcesOpen} />

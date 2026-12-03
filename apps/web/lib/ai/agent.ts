@@ -11,6 +11,7 @@ import type {
   SDKUserMessage,
 } from "@anthropic-ai/claude-agent-sdk";
 import { listAiSources } from "@/lib/ai/knowledge-base";
+import { openUiPromptSection } from "@/lib/ai/openui/prompt";
 import type {
   AiChatRequest,
   AiConversation,
@@ -148,6 +149,8 @@ async function serializePrompt(
     staleSourceIds.length > 0
       ? `- The following source IDs were cited earlier in this conversation but have since been permanently REMOVED from the knowledge base: ${staleSourceIds.join(", ")}. Do not restate, confirm, or rely on anything from them. If asked, say the source was removed from the knowledge base and that information can no longer be verified.`
       : null,
+    "",
+    ...openUiPromptSection("link"),
     request.sourceIds && request.sourceIds.length > 0
       ? `Selected sources: ${request.sourceIds.join(", ")}`
       : "Selected sources: all available sources",
