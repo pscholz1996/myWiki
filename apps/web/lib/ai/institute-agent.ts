@@ -11,6 +11,7 @@ import { listAiSources } from "@/lib/ai/knowledge-base";
 import { createPlaceholderExpander } from "@/lib/ai/placeholder-expander";
 import {
   createSourceRefExpander,
+  dropStaleHandles,
   parsePages,
   SOURCE_REF,
 } from "@/lib/ai/source-ref-expander";
@@ -289,7 +290,7 @@ function historyMessages(
     kept.unshift(
       message.role === "user"
         ? { role: "user", content: message.content }
-        : { role: "assistant", content: message.content },
+        : { role: "assistant", content: dropStaleHandles(message.content) },
     );
   }
   // A history that starts with an answer reads as if the model spoke first.
