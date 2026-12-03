@@ -57,8 +57,24 @@ Seven questions with made-up search hits, sent straight to the models:
 - The server's source-reference expander missed a reference right behind an
   open list bracket; fixed in `lib/ai/source-ref-expander.ts`.
 
-Not done yet: a real chat turn in the app with either model, and any test with
-Claude.
+Four real chat turns with gemma in the app, in the "ICED27 Literatur" library
+(published papers), one chat:
+
+- Every turn ended with a valid block. Cards linked to the cited page, the
+  follow-up buttons sent their question, and an answer from general knowledge
+  got follow-ups only and no card.
+- The first answer showed the comparison twice, as a markdown table in the text
+  and as `Compare` in the block. The prompt now says a comparison appears once.
+  Since then gemma kept the markdown table and wrote no `Compare`. `Compare`
+  adds little over a markdown table; cards and follow-ups are the gain.
+- Three weaknesses of the short source handles showed up. They are not caused
+  by the block but were only visible in a longer chat, and all three are fixed
+  in `lib/ai/source-ref-expander.ts`: several sources bundled in one bracket
+  stayed plain text; such leftovers were copied from the history into the next
+  answer; and gemma wrote links with the handle as their text. The last fix is
+  covered by tests only, no later turn produced the case again.
+
+Not done yet: any test with Claude.
 
 ## How to look at it
 

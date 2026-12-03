@@ -65,7 +65,7 @@ export function openUiPromptSection(style: SourceRefStyle): string[] {
     `After the written answer you may add ONE fenced code block with the language tag \`${OPENUI_FENCE}\`. The UI renders it as interactive elements below the answer. The written answer must stand on its own; the block adds to it and never replaces it.`,
     "- Add the block when the answer rests on library sources: one SourceCard for each of the two to four most important sources. Add FollowUps when obvious next questions exist. Skip the block for small talk, one-line answers and answers without sources.",
     "- A SourceCard needs a source you actually searched or read in this turn. Never invent one and never reuse a reference from the example below.",
-    "- When you compare several things across criteria and the cells are short plain text, put the comparison into a Compare element inside the block instead of a markdown table.",
+    "- A comparison appears once. When you compare several things across criteria and the cells are short plain text, put it into a Compare element inside the block and write NO markdown table for it in the answer text; for such comparisons this replaces the table rule above. Describe the differences in prose instead.",
     "- Inside the block write only openui-lang: no markdown, no LaTeX, no line breaks inside a string. Write every string in the language of your answer; the example below is German only by chance.",
     `- ${reference}`,
     "- The block is the last thing in your answer; write nothing after its closing fence. Never mention the block or openui-lang in the answer text.",
