@@ -8,6 +8,7 @@ import {
   streamInstituteChat,
 } from "@/lib/ai/institute-llm";
 import { listAiSources } from "@/lib/ai/knowledge-base";
+import { openUiPromptSection } from "@/lib/ai/openui/prompt";
 import { createPlaceholderExpander } from "@/lib/ai/placeholder-expander";
 import {
   createSourceRefExpander,
@@ -250,6 +251,7 @@ async function buildSystemPrompt(
       ? `- These source IDs were cited earlier in this conversation but have since been REMOVED from the knowledge base: ${staleSourceIds.join(", ")}. Do not restate or rely on anything from them; if asked, say the source was removed and the information can no longer be verified.`
       : null,
     "",
+    ...openUiPromptSection("handle"),
     request.sourceIds && request.sourceIds.length > 0
       ? `The user restricted this conversation to these sources: ${request.sourceIds.join(", ")}.`
       : "All sources in the library are available.",

@@ -1,13 +1,14 @@
 "use client";
 
 import { memo, type ComponentProps } from "react";
-import { FileTextIcon } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import "katex/dist/katex.min.css";
 import { MermaidBlock } from "./mermaid-block";
+import { OpenUiBlock } from "./openui-block";
+import { SourceChip } from "./source-chip";
 
 const WRAPPER_CLASS = [
   "text-sm leading-6",
@@ -61,17 +62,7 @@ function FigureImage(props: ComponentProps<"img">) {
 function SmartLink(props: ComponentProps<"a">) {
   const href = props.href ?? "";
   if (href.startsWith("/api/ai/sources/")) {
-    return (
-      <a
-        href={href}
-        target="_blank"
-        rel="noreferrer"
-        className="source-chip mx-0.5 inline-flex translate-y-[-1px] items-center gap-1 rounded-full border px-1.5 py-px align-middle text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-      >
-        <FileTextIcon className="size-3 shrink-0" />
-        {props.children}
-      </a>
-    );
+    return <SourceChip href={href}>{props.children}</SourceChip>;
   }
   return (
     <a {...props} target="_blank" rel="noreferrer">
@@ -80,24 +71,25 @@ function SmartLink(props: ComponentProps<"a">) {
   );
 }
 
-// ```mermaid fences become live diagrams; every other code block renders
-// normally. react-markdown wraps code blocks as <pre><code>, so the switch
-// happens at the <pre> level to replace the whole block, not just its text.
+// ```mermaid fences become live diagrams and ```openui fences interactive
+// elements (experiment); every other code block renders normally.
+// react-markdown wraps code blocks as <pre><code>, so the switch happens at
+// the <pre> level to replace the whole block, not just its text.
 function PreBlock(props: ComponentProps<"pre">) {
   const child = Array.isArray(props.children)
     ? props.children[0]
     : props.children;
-  if (
-    child &&
-    typeof child === "object" &&
-    "props" in child &&
-    /\blanguage-mermaid\b/.test(
-      (child.props as { className?: string }).className ?? "",
-    )
-  ) {
+  if (child && typeof child === "object" && "props" in child) {
+    const language = (child.props as { className?: string }).className ?? "";
     const code = (child.props as { children?: unknown }).children;
     if (typeof code === "string") {
-      return <MermaidBlock code={code} />;
+      if (/\blanguage-mermaid\b/.test(language)) {
+        return <MermaidBlock code={code} />;
+      }
+      // OpenUI's own docs call the fence "openui-lang"; accept both.
+      if (/\blanguage-openui(-lang)?\b/.test(language)) {
+        return <OpenUiBlock code={code} />;
+      }
     }
   }
   return <pre {...props} />;
