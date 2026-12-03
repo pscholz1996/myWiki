@@ -29,7 +29,13 @@ below the text. The fence is handled like `mermaid` in
   `lib/ai/openui/links.ts` swaps links for tokens before parsing.
 - **A card without a resolvable source is not shown**, and the status line under
   the block says so. The status line also reports parse problems; it exists for
-  the experiment.
+  the experiment and shows on the preview page only, not in the chat (changed
+  on 3 December 2026: it tells a reader of an answer nothing).
+- **Short source cards stand side by side**, two in a row; a group with a
+  longer card stays stacked (added on 3 December 2026). The rule is in the
+  `Panel` component, not in the prompt, so it does not depend on the model.
+- **Name and quote on a card open the source viewer**, see
+  `0002-source-viewer.md`.
 
 ## What was checked in the packages (react-lang and lang-core 1.2.0)
 

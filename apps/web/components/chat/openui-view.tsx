@@ -2,6 +2,8 @@
 
 import {
   createContext,
+  Fragment,
+  type MouseEvent,
   type ReactNode,
   useCallback,
   useContext,
@@ -25,7 +27,8 @@ import {
 } from "@/lib/ai/openui/links";
 import { OPENUI_COMPONENTS, OPENUI_ROOT } from "@/lib/ai/openui/spec";
 import { useAiStore } from "@/stores/ai-store";
-import { OpenUiAskContext } from "./openui-block";
+import { openSourceLink } from "@/stores/source-viewer-store";
+import { OpenUiAskContext, OpenUiDebugContext } from "./openui-block";
 import { SourceChip } from "./source-chip";
 
 /**
@@ -64,13 +67,64 @@ function asList(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
+interface CardNode {
+  typeName?: string;
+  props?: { source?: unknown; finding?: unknown; quote?: unknown };
+}
+
+function isSourceCard(node: unknown): boolean {
+  return (node as CardNode | null)?.typeName === "SourceCard";
+}
+
+// Text of a card up to which it still reads well at half the width.
+const SHORT_CARD_CHARS = 160;
+
+function isShortCard(node: unknown): boolean {
+  const props = (node as CardNode | null)?.props;
+  const text = [props?.finding, props?.quote]
+    .filter((part): part is string => typeof part === "string")
+    .join(" ");
+  return isSourceCard(node) && text.length <= SHORT_CARD_CHARS;
+}
+
 const Panel = defineComponent({
   name: "Panel",
   props: OPENUI_COMPONENTS.Panel.props,
   description: OPENUI_COMPONENTS.Panel.description,
-  component: ({ props, renderNode }) => (
-    <div className="flex flex-col gap-3">{renderNode(props.children)}</div>
-  ),
+  component: ({ props, renderNode }) => {
+    // Source cards that follow each other form a group. Short cards — a
+    // line of finding, a brief quote — stand side by side, two in a row;
+    // a group with a longer card stays stacked, because half the width
+    // would turn its text into a narrow column. A lone last card takes the
+    // full row. The pane decides by its own width (container query), so
+    // the cards stack again when the source viewer narrows the chat.
+    const groups: unknown[][] = [];
+    for (const child of asList(props.children)) {
+      const last = groups.at(-1);
+      if (last && isSourceCard(child) && isSourceCard(last[0])) {
+        last.push(child);
+      } else {
+        groups.push([child]);
+      }
+    }
+    return (
+      <div className="@container flex flex-col gap-3">
+        {groups.map((group, index) =>
+          group.length > 1 && group.every(isShortCard) ? (
+            <div
+              key={index}
+              data-openui-card-row=""
+              className="grid @lg:grid-cols-2 grid-cols-1 gap-3 @lg:[&>*:last-child:nth-child(odd)]:col-span-2"
+            >
+              {renderNode(group)}
+            </div>
+          ) : (
+            <Fragment key={index}>{renderNode(group)}</Fragment>
+          ),
+        )}
+      </div>
+    );
+  },
 });
 
 const SourceCard = defineComponent({
@@ -89,14 +143,20 @@ const SourceCard = defineComponent({
     // stays plain text, and the card is dropped. The same check hides a
     // card while its reference is still streaming in.
     if (!link) return null;
+    const quote = typeof props.quote === "string" ? props.quote : undefined;
+    // Name and quote both open the source viewer at the cited page, and
+    // the viewer marks the quote there.
+    const open = (event: MouseEvent<HTMLElement>) =>
+      openSourceLink(event, { href: link.href, label: link.label, quote });
     return (
       <div className="rounded-lg border bg-card px-3 py-2.5 text-sm leading-6">
         <a
           href={link.href}
           target="_blank"
           rel="noreferrer"
+          onClick={open}
           className="source-chip flex w-fit items-center gap-1.5 font-medium text-xs hover:underline"
-          title="Open the source at this page"
+          title="Show the source at this page"
         >
           <FileTextIcon className="size-3.5 shrink-0 text-muted-foreground" />
           {link.label}
@@ -104,10 +164,17 @@ const SourceCard = defineComponent({
         <p className="mt-1">
           <RichText text={props.finding} />
         </p>
-        {props.quote ? (
-          <blockquote className="mt-1.5 border-current/20 border-l-2 pl-3 text-muted-foreground text-xs leading-5">
-            „{props.quote}“
-          </blockquote>
+        {quote ? (
+          <a
+            href={link.href}
+            target="_blank"
+            rel="noreferrer"
+            onClick={open}
+            title="Show this passage in the source"
+            className="source-chip mt-1.5 block rounded-r-sm border-current/20 border-l-2 pl-3 text-muted-foreground text-xs leading-5 transition-colors hover:border-current/50 hover:bg-muted/60 hover:text-foreground"
+          >
+            „{quote}“
+          </a>
         ) : null}
       </div>
     );
@@ -212,7 +279,8 @@ const library = createLibrary({
 /**
  * The line under a block that says how the model did. It exists for the
  * experiment: whether the institute model writes valid openui-lang is the
- * open question, and this makes the answer visible per block.
+ * open question, and this makes the answer visible per block. Shown on the
+ * preview page only (OpenUiDebugContext), not in the chat.
  */
 function StatusLine({
   streaming,
@@ -282,6 +350,7 @@ export default function OpenUiView({ code }: { code: string }): ReactNode {
   );
 
   const askOverride = useContext(OpenUiAskContext);
+  const debug = useContext(OpenUiDebugContext);
   const handleAction = useCallback(
     (event: ActionEvent) => {
       // A follow-up button: its text goes into the chat as the next question.
@@ -324,13 +393,15 @@ export default function OpenUiView({ code }: { code: string }): ReactNode {
           onError={setErrors}
         />
       </LinksContext.Provider>
-      <StatusLine
-        streaming={streaming}
-        result={result}
-        errors={errors}
-        hiddenCards={hiddenCards}
-        code={code}
-      />
+      {debug ? (
+        <StatusLine
+          streaming={streaming}
+          result={result}
+          errors={errors}
+          hiddenCards={hiddenCards}
+          code={code}
+        />
+      ) : null}
     </div>
   );
 }

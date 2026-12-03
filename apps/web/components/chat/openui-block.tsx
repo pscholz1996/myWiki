@@ -18,6 +18,13 @@ export const OpenUiAskContext = createContext<
 >(null);
 
 /**
+ * Whether a block shows the line that says how the model did ("OpenUI · 8
+ * statements · valid") with the code it wrote. Off in the chat, where it
+ * tells the reader nothing; the preview page switches it on.
+ */
+export const OpenUiDebugContext = createContext(false);
+
+/**
  * An ```openui fenced block from an answer, rendered as interactive
  * elements (experiment, see docs/adr/0001-openui-experiment.md).
  *

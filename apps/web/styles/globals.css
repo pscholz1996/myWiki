@@ -138,6 +138,28 @@
 }
 
 
+/* Source viewer: the passage of a quote, marked in the PDF's text layer
+   (components/chat/source-viewer-pdf.tsx). The text itself stays the
+   canvas underneath; multiply keeps it black under the colour. It flashes
+   once and then stays as a light tint while the source is open. */
+.react-pdf__Page__textContent mark.source-quote-mark {
+  color: transparent;
+  background-color: rgb(250 204 21 / 0.4);
+  border-radius: 2px;
+  mix-blend-mode: multiply;
+  animation: source-quote-flash 2.6s ease-out 1;
+}
+@keyframes source-quote-flash {
+  0%, 40% {
+    background-color: rgb(250 204 21 / 0.9);
+    box-shadow: 0 0 0 3px rgb(250 204 21 / 0.6);
+  }
+  100% {
+    background-color: rgb(250 204 21 / 0.4);
+    box-shadow: 0 0 0 0 rgb(250 204 21 / 0);
+  }
+}
+
 /* Goto-location flash highlight on the editor line (MarkdownEditor) */
 @keyframes goto-line-flash {
   0% { background-color: rgba(255, 220, 0, 0); }

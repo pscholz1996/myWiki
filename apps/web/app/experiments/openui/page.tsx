@@ -1,8 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AiMarkdown } from "@/components/chat/markdown";
-import { OpenUiAskContext } from "@/components/chat/openui-block";
+import {
+  OpenUiAskContext,
+  OpenUiDebugContext,
+} from "@/components/chat/openui-block";
+import { SourceViewer } from "@/components/chat/source-viewer";
+import { parseSourceLink } from "@/lib/sources/source-link";
+import { useSourceViewerStore } from "@/stores/source-viewer-store";
 import { createSourceRefExpander } from "@/lib/ai/source-ref-expander";
 
 /**
@@ -11,8 +17,10 @@ import { createSourceRefExpander } from "@/lib/ai/source-ref-expander";
  * rendered exactly as the chat renders them — without asking a model and
  * without touching a conversation. Open /experiments/openui.
  *
- * The sources are made up, so a source link leads nowhere; a follow-up
- * button only shows its question here instead of sending it.
+ * The sources are made up, so the source viewer opens but finds no file; a
+ * follow-up button only shows its question here instead of sending it. The
+ * form at the top opens the viewer on a real source link, to try page jump
+ * and quote marking without a chat.
  */
 
 const FENCE = "```";
@@ -138,35 +146,93 @@ function asReceived(sample: Sample): string {
   return expander.push(answer) + expander.flush();
 }
 
+/** Opens the source viewer on a link and quote typed in by hand. */
+function ViewerTryout() {
+  const open = useSourceViewerStore((state) => state.open);
+  const [link, setLink] = useState("");
+  const [quote, setQuote] = useState("");
+  const target = parseSourceLink(link.trim());
+  // ?link=…&quote=… in the address fills the form and opens the viewer,
+  // so one address reproduces a case.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const fromAddress = params.get("link") ?? "";
+    const quoteFromAddress = params.get("quote") ?? "";
+    const parsed = parseSourceLink(fromAddress);
+    if (!parsed) return;
+    setLink(fromAddress);
+    setQuote(quoteFromAddress);
+    open({ ...parsed, quote: quoteFromAddress.trim() || undefined });
+  }, [open]);
+  return (
+    <form
+      className="mt-3 flex flex-col gap-2 rounded-lg border px-3 py-2.5 text-xs"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (target) open({ ...target, quote: quote.trim() || undefined });
+      }}
+    >
+      <span className="font-medium">Try the source viewer</span>
+      <input
+        aria-label="Source link"
+        className="rounded-md border bg-transparent px-2 py-1"
+        placeholder="/api/ai/sources/<id>/file?project=<library>#page=3"
+        value={link}
+        onChange={(event) => setLink(event.target.value)}
+      />
+      <input
+        aria-label="Quote"
+        className="rounded-md border bg-transparent px-2 py-1"
+        placeholder="Quote to mark (optional)"
+        value={quote}
+        onChange={(event) => setQuote(event.target.value)}
+      />
+      <button
+        type="submit"
+        disabled={!target}
+        className="w-fit rounded-md border px-2.5 py-1 hover:bg-muted disabled:opacity-50"
+      >
+        Open
+      </button>
+    </form>
+  );
+}
+
 export default function OpenUiPreviewPage() {
   const [asked, setAsked] = useState<string | null>(null);
   return (
-    <main className="h-full overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-10 px-4 py-8">
-        <header className="text-sm leading-6">
-          <h1 className="font-semibold text-base">OpenUI blocks · preview</h1>
-          <p className="text-muted-foreground">
-            Answers written by real models on 3 December 2026, rendered as in
-            the chat. Sources are made up; follow-up buttons only report their
-            question here.
-          </p>
-          {asked ? (
-            <p className="mt-2 rounded-lg border px-3 py-2" role="status">
-              Would ask: {asked}
+    <div className="relative flex h-full">
+      <main className="h-full min-w-0 flex-1 overflow-y-auto md:min-w-80">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-10 px-4 py-8">
+          <header className="text-sm leading-6">
+            <h1 className="font-semibold text-base">OpenUI blocks · preview</h1>
+            <p className="text-muted-foreground">
+              Answers written by real models on 3 December 2026, rendered as in
+              the chat. Sources are made up; follow-up buttons only report their
+              question here.
             </p>
-          ) : null}
-        </header>
-        <OpenUiAskContext.Provider value={setAsked}>
-          {SAMPLES.map((sample) => (
-            <section key={sample.title}>
-              <h2 className="mb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">
-                {sample.title}
-              </h2>
-              <AiMarkdown content={asReceived(sample)} />
-            </section>
-          ))}
-        </OpenUiAskContext.Provider>
-      </div>
-    </main>
+            {asked ? (
+              <p className="mt-2 rounded-lg border px-3 py-2" role="status">
+                Would ask: {asked}
+              </p>
+            ) : null}
+            <ViewerTryout />
+          </header>
+          <OpenUiDebugContext.Provider value={true}>
+            <OpenUiAskContext.Provider value={setAsked}>
+              {SAMPLES.map((sample) => (
+                <section key={sample.title}>
+                  <h2 className="mb-2 font-medium text-muted-foreground text-xs uppercase tracking-wide">
+                    {sample.title}
+                  </h2>
+                  <AiMarkdown content={asReceived(sample)} />
+                </section>
+              ))}
+            </OpenUiAskContext.Provider>
+          </OpenUiDebugContext.Provider>
+        </div>
+      </main>
+      <SourceViewer />
+    </div>
   );
 }
