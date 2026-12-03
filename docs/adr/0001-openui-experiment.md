@@ -1,6 +1,6 @@
 # 0001 · OpenUI blocks in answers (experiment)
 
-Date: 2026-12-03 · Status: experiment on branch `experiment/openui`, not merged
+Date: 2026-12-03 · Status: accepted, merged to `main` on 2026-12-03
 
 ## Context
 
@@ -96,8 +96,12 @@ Pictures of that page, taken on 3 December 2026, are in `0001-openui/`:
   chips wrap in narrow columns
 - [dropped card and broken block](0001-openui/4-dropped-card-and-broken-block.png)
 
-## To decide
+## Decided
 
-Merge, keep as a branch, or drop. To drop it: delete the branch. The fixes in
-the source-reference expander are on `main` since 3 December 2026 (4c50d18,
-2c344b9), so nothing else is lost.
+Philipp took it over: merged to `main` on 3 December 2026, together with the
+source viewer (`0002-source-viewer.md`). Still open: a test with Claude, and
+the source chips that wrap in narrow table columns (ISSUES #5).
+
+To take it out again: remove the section from the two prompts
+(`openUiPromptSection` in `lib/ai/institute-agent.ts` and `lib/ai/agent.ts`).
+Answers then carry no block; blocks in old answers still render.

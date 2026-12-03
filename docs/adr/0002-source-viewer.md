@@ -1,6 +1,6 @@
 # 0002 · Source viewer beside the chat
 
-Date: 2026-12-03 · Status: built on branch `experiment/openui`, not merged
+Date: 2026-12-03 · Status: accepted, merged to `main` on 2026-12-03
 
 ## Context
 
