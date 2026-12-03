@@ -81,8 +81,17 @@ Not done yet: any test with Claude.
 `/experiments/openui` shows the answers the models wrote, rendered as in the
 chat, without asking a model or touching a conversation.
 
+Pictures of that page, taken on 3 December 2026, are in `0001-openui/`:
+
+- [cards and follow-ups](0001-openui/1-cards-and-follow-ups.png), the usual
+  case in the real chat
+- [comparison, cards with quotes](0001-openui/2-comparison-cards-quotes.png)
+- [comparison of four](0001-openui/3-comparison-of-four.png), where the source
+  chips wrap in narrow columns
+- [dropped card and broken block](0001-openui/4-dropped-card-and-broken-block.png)
+
 ## To decide
 
-Merge, keep as a branch, or drop. To drop it: delete the branch; nothing
-outside `apps/web` and this file changed except the fix in the expander, which
-is worth keeping either way.
+Merge, keep as a branch, or drop. To drop it: delete the branch. The fixes in
+the source-reference expander are on `main` since 3 December 2026 (4c50d18,
+2c344b9), so nothing else is lost.
