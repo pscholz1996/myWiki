@@ -60,6 +60,16 @@ export function createSourceRefExpander(
       // text may be in the next delta. Decide once it's there.
       if (close === pending.length - 1 && !final) return out;
       if (close >= 0) {
+        // A reference contains no "[" of its own. If another one opens
+        // before the "]", the first bracket belongs to something else — a
+        // list in an ```openui block: Panel([SourceCard("[Q1, S. 12]") — and
+        // the candidate starts at the inner one.
+        const inner = pending.lastIndexOf("[", close);
+        if (inner > 0) {
+          out += pending.slice(0, inner);
+          pending = pending.slice(inner);
+          continue;
+        }
         const token = pending.slice(0, close + 1);
         const match = token.match(REF);
         // A markdown link "[text](url)" is not a reference, even if its
