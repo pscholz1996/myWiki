@@ -18,6 +18,16 @@ function run(deltas: string[]): string {
 }
 
 describe("createSourceRefExpander", () => {
+  test("finds a reference that follows an open list bracket", () => {
+    // An ```openui block nests references in lists; the list's own "[" must
+    // not swallow the reference behind it — in one delta or split up.
+    const block = 'root = Panel([\n  SourceCard("[Q1, S. 30]", "Finding.")\n])';
+    const expected =
+      'root = Panel([\n  SourceCard("[Annex B, S. 30](/api/ai/sources/id-1/file#page=30)", "Finding.")\n])';
+    expect(run([block])).toBe(expected);
+    expect(run(block.match(/[\s\S]{1,5}/g) ?? [])).toBe(expected);
+  });
+
   test("turns a short reference into the full link", () => {
     expect(run(["36 Monate [Q1, S. 30]."])).toBe(
       "36 Monate [Annex B, S. 30](/api/ai/sources/id-1/file#page=30).",
